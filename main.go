@@ -44,12 +44,10 @@ func main() {
 	} else {
 		err = telemetry.Track(context.Background(), shared.InteractionTypeCiExec, func(ctx context.Context, event *shared.CliEvent) error {
 			switch environment.GetAction() {
-			case environment.ActionSuggest:
-				return actions.Suggest()
 			case environment.ActionRunWorkflow:
 				return actions.RunWorkflow()
-			case environment.ActionFinalizeSuggestion:
-				return actions.FinalizeSuggestion()
+			case "suggest", "finalize-suggestion":
+				return fmt.Errorf("the %s action has been removed: OpenAPI suggestions are no longer supported", environment.GetAction())
 			case environment.ActionRelease:
 				return actions.Release()
 			case environment.ActionTag:

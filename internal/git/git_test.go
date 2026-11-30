@@ -840,12 +840,6 @@ func TestGit_FindOrCreateBranch_SourceBranchAware(t *testing.T) {
 			action:         environment.ActionRunWorkflow,
 			expectedPrefix: "speakeasy-sdk-regen-feature-user-auth-v2-",
 		},
-		{
-			name:           "feature branch - suggestion",
-			sourceBranch:   "feature/api-changes",
-			action:         environment.ActionSuggest,
-			expectedPrefix: "speakeasy-openapi-suggestion-feature-api-changes-",
-		},
 	}
 
 	for _, tt := range tests {
@@ -1376,11 +1370,6 @@ func TestLegacyPRTitleWithoutBee(t *testing.T) {
 			current:  speakeasyDocsPRTitle,
 			expected: "chore: Update SDK Docs - ",
 		},
-		{
-			name:     "Suggest PR title",
-			current:  speakeasySuggestPRTitle,
-			expected: "chore: Suggest OpenAPI changes - ",
-		},
 	}
 
 	for _, tt := range tests {
@@ -1516,91 +1505,6 @@ func TestConfigureSystemGitAuth_FallbackHost(t *testing.T) {
 	output := runGitCLI(t, repoDir, "config", "--local", "--get-regexp", `url\..*\.insteadOf`)
 	assert.Contains(t, output, "https://gen:fallback-token@github.com/")
 	assert.Contains(t, output, "https://github.com/")
-}
-
-func TestCreateSuggestionPR_SourceBranchAware(t *testing.T) {
-	tests := []struct {
-		name                  string
-		sourceBranch          string
-		expectedTitleContains []string
-		expectedBaseBranch    string
-	}{
-		{
-			name:                  "main branch - no source context",
-			sourceBranch:          "main",
-			expectedTitleContains: []string{"chore: 🐝 Suggest OpenAPI changes"},
-			expectedBaseBranch:    "main",
-		},
-		{
-			name:                  "master branch - no source context",
-			sourceBranch:          "master",
-			expectedTitleContains: []string{"chore: 🐝 Suggest OpenAPI changes"},
-			expectedBaseBranch:    "master",
-		},
-		{
-			name:                  "feature branch - includes source context",
-			sourceBranch:          "feature/openapi-updates",
-			expectedTitleContains: []string{"chore: 🐝 Suggest OpenAPI changes", "[feature-openapi-updates]"},
-			expectedBaseBranch:    "feature/openapi-updates",
-		},
-		{
-			name:                  "bugfix branch with special chars",
-			sourceBranch:          "bugfix/api-v1.2_fix",
-			expectedTitleContains: []string{"chore: 🐝 Suggest OpenAPI changes", "[bugfix-api-v1.2-fix]"},
-			expectedBaseBranch:    "bugfix/api-v1.2_fix",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			// Set up environment
-			originalGithubRef := os.Getenv("GITHUB_REF")
-			originalGithubHeadRef := os.Getenv("GITHUB_HEAD_REF")
-			originalGithubBaseRef := os.Getenv("GITHUB_BASE_REF")
-			originalGithubEventName := os.Getenv("GITHUB_EVENT_NAME")
-
-			defer func() {
-				os.Setenv("GITHUB_REF", originalGithubRef)
-				os.Setenv("GITHUB_HEAD_REF", originalGithubHeadRef)
-				os.Setenv("GITHUB_BASE_REF", originalGithubBaseRef)
-				os.Setenv("GITHUB_EVENT_NAME", originalGithubEventName)
-			}()
-
-			// Set up test environment
-			if tt.sourceBranch == "main" || tt.sourceBranch == "master" {
-				os.Setenv("GITHUB_REF", "refs/heads/"+tt.sourceBranch)
-				os.Setenv("GITHUB_HEAD_REF", "")
-				os.Setenv("GITHUB_EVENT_NAME", "push")
-			} else {
-				os.Setenv("GITHUB_REF", "refs/pull/123/merge")
-				os.Setenv("GITHUB_HEAD_REF", tt.sourceBranch)
-				os.Setenv("GITHUB_BASE_REF", "main")
-				os.Setenv("GITHUB_EVENT_NAME", "pull_request")
-			}
-
-			// Test the title generation logic directly
-			title := getSuggestPRTitlePrefix()
-			sourceBranch := environment.GetSourceBranch()
-			isMainBranch := environment.IsMainBranch(sourceBranch)
-			if !isMainBranch {
-				sanitizedSourceBranch := environment.SanitizeBranchName(sourceBranch)
-				title = title + " [" + sanitizedSourceBranch + "]"
-			}
-
-			targetBaseBranch := environment.GetTargetBaseBranch()
-			if strings.HasPrefix(targetBaseBranch, "refs/") {
-				targetBaseBranch = strings.TrimPrefix(targetBaseBranch, "refs/heads/")
-			}
-
-			// Verify title contains expected parts
-			for _, expectedPart := range tt.expectedTitleContains {
-				assert.Contains(t, title, expectedPart, "Title should contain: %s", expectedPart)
-			}
-
-			// Verify base branch
-			assert.Equal(t, tt.expectedBaseBranch, targetBaseBranch)
-		})
-	}
 }
 
 func setupFindAndCheckoutBranchRepo(t *testing.T) (Git, string, string) {

@@ -233,8 +233,6 @@ func (g *Git) FindExistingPR(branchName string, action environment.Action, sourc
 		if sourceGeneration {
 			prTitle = getGenSourcesTitlePrefix()
 		}
-	case environment.ActionFinalizeSuggestion:
-		prTitle = getSuggestPRTitlePrefix()
 	}
 
 	if environment.IsDocsGeneration() {
@@ -439,13 +437,6 @@ func (g *Git) FindOrCreateBranch(branchName string, action environment.Action) (
 			sanitizedSourceBranch := environment.SanitizeBranchName(sourceBranch)
 			branchName = fmt.Sprintf("speakeasy-sdk-regen-%s-%d", sanitizedSourceBranch, timestamp)
 		}
-	} else if action == environment.ActionSuggest {
-		if isMainBranch {
-			branchName = fmt.Sprintf("speakeasy-openapi-suggestion-%d", timestamp)
-		} else {
-			sanitizedSourceBranch := environment.SanitizeBranchName(sourceBranch)
-			branchName = fmt.Sprintf("speakeasy-openapi-suggestion-%s-%d", sanitizedSourceBranch, timestamp)
-		}
 	} else if environment.IsDocsGeneration() {
 		if isMainBranch {
 			branchName = fmt.Sprintf("speakeasy-sdk-docs-regen-%d", timestamp)
@@ -611,8 +602,6 @@ func (g *Git) CommitAndPush(openAPIDocVersion, speakeasyVersion, doc string, act
 			// For clients using older cli with new sdk-action, GetCommitMarkdownSection would be empty so we will use the old commit message
 			commitMessage = mergedVersionReport.GetCommitMarkdownSection()
 		}
-	case environment.ActionSuggest:
-		commitMessage = fmt.Sprintf("ci: suggestions for OpenAPI doc %s", doc)
 	default:
 		return "", errors.New("invalid action")
 	}
@@ -1132,58 +1121,6 @@ Based on:
 	return nil
 }
 
-func (g *Git) CreateSuggestionPR(branchName, output string) (*int, string, error) {
-	body := fmt.Sprintf(`Generated OpenAPI Suggestions by Speakeasy CLI.
-    Outputs changes to *%s*.`, output)
-
-	logging.Info("Creating PR")
-
-	// Generate source-branch-aware title
-	title := getSuggestPRTitlePrefix()
-	sourceBranch := environment.GetSourceBranch()
-	isMainBranch := environment.IsMainBranch(sourceBranch)
-	if !isMainBranch {
-		sanitizedSourceBranch := environment.SanitizeBranchName(sourceBranch)
-		title = title + " [" + sanitizedSourceBranch + "]"
-	}
-
-	// Use source-branch-aware target base branch
-	targetBaseBranch := environment.GetTargetBaseBranch()
-	// Handle the case where GetTargetBaseBranch returns a full ref
-	if strings.HasPrefix(targetBaseBranch, "refs/") {
-		targetBaseBranch = strings.TrimPrefix(targetBaseBranch, "refs/heads/")
-	}
-
-	fmt.Println(body, branchName, title, targetBaseBranch)
-
-	pr, _, err := g.client.PullRequests.Create(context.Background(), os.Getenv("GITHUB_REPOSITORY_OWNER"), GetRepo(), &github.NewPullRequest{
-		Title:               github.String(title),
-		Body:                github.String(body),
-		Head:                github.String(branchName),
-		Base:                github.String(targetBaseBranch),
-		MaintainerCanModify: github.Bool(true),
-	})
-	if err != nil {
-		return nil, "", fmt.Errorf("failed to create PR: %w", err)
-	}
-
-	return pr.Number, pr.GetHead().GetSHA(), nil
-}
-
-func (g *Git) WritePRBody(prNumber int, body string) error {
-	pr, _, err := g.client.PullRequests.Get(context.Background(), os.Getenv("GITHUB_REPOSITORY_OWNER"), GetRepo(), prNumber)
-	if err != nil {
-		return fmt.Errorf("failed to get PR: %w", err)
-	}
-
-	pr.Body = github.String(strings.Join([]string{*pr.Body, sanitizeExplanations(body)}, "\n\n"))
-	if _, _, err = g.client.PullRequests.Edit(context.Background(), os.Getenv("GITHUB_REPOSITORY_OWNER"), GetRepo(), prNumber, pr); err != nil {
-		return fmt.Errorf("failed to update PR: %w", err)
-	}
-
-	return nil
-}
-
 func (g *Git) ListIssueComments(prNumber int) ([]*github.IssueComment, error) {
 	comments, _, err := g.client.Issues.ListComments(context.Background(), os.Getenv("GITHUB_REPOSITORY_OWNER"), GetRepo(), prNumber, nil)
 	if err != nil {
@@ -1197,25 +1134,6 @@ func (g *Git) DeleteIssueComment(commentID int64) error {
 	_, err := g.client.Issues.DeleteComment(context.Background(), os.Getenv("GITHUB_REPOSITORY_OWNER"), GetRepo(), commentID)
 	if err != nil {
 		return fmt.Errorf("failed to delete issue comment: %w", err)
-	}
-
-	return nil
-}
-
-func (g *Git) WritePRComment(prNumber int, fileName, body string, line int) error {
-	pr, _, err := g.client.PullRequests.Get(context.Background(), os.Getenv("GITHUB_REPOSITORY_OWNER"), GetRepo(), prNumber)
-	if err != nil {
-		return fmt.Errorf("failed to get PR: %w", err)
-	}
-
-	_, _, err = g.client.PullRequests.CreateComment(context.Background(), os.Getenv("GITHUB_REPOSITORY_OWNER"), GetRepo(), prNumber, &github.PullRequestComment{
-		Body:     github.String(sanitizeExplanations(body)),
-		Line:     github.Int(line),
-		Path:     github.String(fileName),
-		CommitID: github.String(pr.GetHead().GetSHA()),
-	})
-	if err != nil {
-		return fmt.Errorf("failed to create PR comment: %w", err)
 	}
 
 	return nil
@@ -1627,10 +1545,9 @@ func GetRepo() string {
 }
 
 const (
-	speakeasyGenPRTitle     = "chore: 🐝 Update SDK - "
-	speakeasyGenSpecsTitle  = "chore: 🐝 Update Specs - "
-	speakeasySuggestPRTitle = "chore: 🐝 Suggest OpenAPI changes - "
-	speakeasyDocsPRTitle    = "chore: 🐝 Update SDK Docs - "
+	speakeasyGenPRTitle    = "chore: 🐝 Update SDK - "
+	speakeasyGenSpecsTitle = "chore: 🐝 Update Specs - "
+	speakeasyDocsPRTitle   = "chore: 🐝 Update SDK Docs - "
 )
 
 func getGenPRTitlePrefix() string {
@@ -1647,10 +1564,6 @@ func getGenSourcesTitlePrefix() string {
 
 func getDocsPRTitlePrefix() string {
 	return speakeasyDocsPRTitle + environment.GetWorkflowName()
-}
-
-func getSuggestPRTitlePrefix() string {
-	return speakeasySuggestPRTitle + environment.GetWorkflowName()
 }
 
 func runGitCommand(args ...string) (string, error) {
