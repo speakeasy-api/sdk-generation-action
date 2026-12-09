@@ -54,3 +54,10 @@ jobs:
             -v "$PWD/scripts/test-python-runtime.sh:/tmp/test-python-runtime.sh:ro" \
             "${REGISTRY}/${IMAGE_NAME}@${{ steps.build.outputs.digest }}" \
             /tmp/test-python-runtime.sh
+      - name: Test Rust generation runtime
+        run: |
+          docker run --rm \
+            --entrypoint sh \
+            -v "$PWD/scripts/test-rust-runtime.sh:/tmp/test-rust-runtime.sh:ro" \
+            "${REGISTRY}/${IMAGE_NAME}@${{ steps.build.outputs.digest }}" \
+            /tmp/test-rust-runtime.sh

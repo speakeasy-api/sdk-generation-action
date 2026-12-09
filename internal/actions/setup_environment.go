@@ -2,10 +2,42 @@ package actions
 
 import (
 	"fmt"
+	"os"
 	"os/exec"
+	"strings"
 
+	"github.com/speakeasy-api/sdk-gen-config/workflow"
 	"github.com/speakeasy-api/sdk-generation-action/internal/environment"
 )
+
+func setupRustForTargets(wf *workflow.Workflow, targetIDs []string) error {
+	if !selectsRust(wf, targetIDs) {
+		return nil
+	}
+
+	cmd := exec.Command("/usr/local/bin/speakeasy-install-rust")
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("failed to install Rust generation tools: %w", err)
+	}
+	return nil
+}
+
+func selectsRust(wf *workflow.Workflow, targetIDs []string) bool {
+	for name, target := range wf.Targets {
+		if target.Target != "rust" {
+			continue
+		}
+		for _, id := range targetIDs {
+			switch strings.TrimSpace(id) {
+			case "all", name:
+				return true
+			}
+		}
+	}
+	return false
+}
 
 // SetupEnvironment will install runtime environment dependencies.
 //
