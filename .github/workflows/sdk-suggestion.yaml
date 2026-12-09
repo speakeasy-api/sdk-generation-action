@@ -1,4 +1,8 @@
-name: Speakeasy SDK Suggestion Workflow
+# DEPRECATED: OpenAPI suggestions have been removed from Speakeasy.
+# This reusable workflow is kept only so existing callers fail with a clear
+# error instead of an "invalid input" or "workflow not found" error. Its inputs
+# and secrets are still declared for compatibility but are ignored.
+name: Speakeasy SDK Suggestion Workflow (removed)
 on:
   workflow_call:
     inputs:
@@ -34,7 +38,7 @@ on:
         default: "./openapi.yaml"
         type: string
       max_suggestions:
-        description: "The maximum number of suggestions to apply"
+        description: "Deprecated and ignored."
         required: false
         default: "5"
         type: string
@@ -52,65 +56,14 @@ on:
         description: The API key to use to authenticate the Speakeasy CLI
         required: true
       openai_api_key:
-        description: "The OpenAI API key to authenticate to access LLM suggestions. If left empty it will use Speakeasy's key within platform limits."
+        description: "Deprecated and ignored."
         required: false
 jobs:
   suggest:
-    name: Suggest OpenAPI Document
-    runs-on: ubuntu-latest
-    outputs:
-      branch_name: ${{ steps.suggest.outputs.branch_name }}
-      cli_output: ${{ steps.suggest.outputs.cli_output }}
-    steps:
-      - id: suggest
-        uses: speakeasy-api/sdk-generation-action@5da5280471a9f29218e177d357653e2ec94ce87a # v14
-        with:
-          speakeasy_version: ${{ inputs.speakeasy_version }}
-          openapi_doc_auth_header: ${{ inputs.openapi_doc_auth_header }}
-          openapi_doc_auth_token: ${{ secrets.openapi_doc_auth_token }}
-          openapi_docs: ${{ inputs.openapi_docs }}
-          openapi_doc_output: ${{ inputs.openapi_doc_output }}
-          max_suggestions: ${{ inputs.max_suggestions }}
-          github_access_token: ${{ secrets.github_access_token }}
-          action: suggest
-          speakeasy_api_key: ${{ secrets.speakeasy_api_key }}
-          openai_api_key: ${{ secrets.openai_api_key }}
-      - uses: ravsamhq/notify-slack-action@be814b201e233b2dc673608aa46e5447c8ab13f2 # v2
-        if: always() && env.SLACK_WEBHOOK_URL != ''
-        with:
-          status: ${{ job.status }}
-          token: ${{ secrets.github_access_token }}
-          notify_when: "failure"
-          notification_title: "OpenAPI Document Suggestion Failed"
-          message_format: "{emoji} *{workflow}* {status_message} in <{repo_url}|{repo}>"
-          footer: "Linked Repo <{repo_url}|{repo}> | <{run_url}|View Run>"
-        env:
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-  finalize:
-    name: Finalize Suggestion
-    if: |
-      always() &&
-      !contains(needs.*.result, 'failure') &&
-      !contains(needs.*.result, 'cancelled')
-    needs:
-      - suggest
+    name: Suggest OpenAPI Document (removed)
     runs-on: ubuntu-latest
     steps:
-      - id: Finalize
-        uses: speakeasy-api/sdk-generation-action@5da5280471a9f29218e177d357653e2ec94ce87a # v14
-        with:
-          github_access_token: ${{ secrets.github_access_token }}
-          action: finalize-suggestion
-          branch_name: ${{ needs.suggest.outputs.branch_name }}
-          cli_output: ${{ needs.suggest.outputs.cli_output }}
-      - uses: ravsamhq/notify-slack-action@be814b201e233b2dc673608aa46e5447c8ab13f2 # v2
-        if: always() && env.SLACK_WEBHOOK_URL != ''
-        with:
-          status: ${{ job.status }}
-          token: ${{ secrets.github_access_token }}
-          notify_when: "failure"
-          notification_title: "OpenAPI Document Suggestion Finalization Failed"
-          message_format: "{emoji} *{workflow}* {status_message} in <{repo_url}|{repo}>"
-          footer: "Linked Repo <{repo_url}|{repo}> | <{run_url}|View Run>"
-        env:
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      - name: Fail with removal notice
+        run: |
+          echo "::error title=Speakeasy SDK Suggestion Workflow removed::OpenAPI suggestions are no longer supported. Remove the job that calls speakeasy-api/sdk-generation-action/.github/workflows/sdk-suggestion.yaml from your workflows."
+          exit 1
