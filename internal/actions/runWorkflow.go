@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -57,6 +58,12 @@ func RunWorkflow() error {
 	wf, err := configuration.GetWorkflowAndValidateLanguages(true)
 	if err != nil {
 		return err
+	}
+	if !environment.SkipCompile() {
+		targets := strings.Split(cmp.Or(environment.SpecifiedTarget(), "all"), ",")
+		if err := setupRustForTargets(wf, targets); err != nil {
+			return err
+		}
 	}
 
 	sourcesOnly := wf.Targets == nil || len(wf.Targets) == 0

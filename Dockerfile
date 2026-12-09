@@ -78,5 +78,6 @@ VOLUME /var/www
 WORKDIR /
 
 COPY --from=builder /action /action
+COPY --chmod=755 scripts/install-rust.sh /usr/local/bin/speakeasy-install-rust
 
 ENTRYPOINT ["/action"]

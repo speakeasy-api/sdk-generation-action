@@ -106,6 +106,9 @@ func Test(ctx context.Context) error {
 		fmt.Println("No target was provided ... skipping tests")
 		return nil
 	}
+	if err := setupRustForTargets(wf, testedTargets); err != nil {
+		return err
+	}
 
 	// we will pretty much never have a test action for multiple targets
 	// but if a customer manually setup their triggers in this way, we will run test sequentially for clear output

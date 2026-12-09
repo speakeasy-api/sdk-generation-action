@@ -54,3 +54,15 @@ jobs:
             -v "$PWD/scripts/test-python-runtime.sh:/tmp/test-python-runtime.sh:ro" \
             "${REGISTRY}/${IMAGE_NAME}@${{ steps.build.outputs.digest }}" \
             /tmp/test-python-runtime.sh
+      - name: Test Rust generation runtime
+        run: |
+          docker run --rm \
+            --entrypoint sh \
+            -v "$PWD/scripts/test-rust-runtime.sh:/tmp/test-rust-runtime.sh:ro" \
+            "${REGISTRY}/${IMAGE_NAME}@${{ steps.build.outputs.digest }}" \
+            /tmp/test-rust-runtime.sh
+      - name: Test Rust generation in the development image
+        if: github.event_name == 'pull_request'
+        run: |
+          docker build -f Dockerfile.dev -t sdk-generation-dev .
+          docker run --rm sdk-generation-dev sh scripts/test-rust-runtime.sh
