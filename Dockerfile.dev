@@ -1,5 +1,5 @@
 # Dev Stage - Includes build tools, compilers, and source code
-FROM golang:1.24-alpine3.22 AS dev
+FROM golang:1.26-alpine3.24 AS dev
 
 # Install development tools
 RUN apk update && apk add --no-cache \
@@ -8,8 +8,8 @@ RUN apk update && apk add --no-cache \
     openjdk11 gradle \
     build-base ruby ruby-bundler ruby-dev \
     dotnet8-sdk \
-    php82 php-ctype php-dom php-json php-mbstring php-phar php-tokenizer php-xml php-xmlwriter php-curl php-openssl php-iconv \
-    --repository http://nl.alpinelinux.org/alpine/edge/testing/
+    php83 php83-ctype php83-dom php83-json php83-mbstring php83-phar php83-tokenizer php83-xml php83-xmlwriter php83-curl php83-openssl php83-iconv
+RUN ln -sf /usr/bin/php83 /usr/bin/php
 
 WORKDIR /app
 
