@@ -95,8 +95,26 @@ func (g *Git) CloneRepo() error {
 	}
 	g.repo = r
 
+	if err := disableAutoMaintenance(repoDir); err != nil {
+		logging.Info("Warning: failed to disable git auto-maintenance: %v", err)
+	}
+
 	if err := g.configureSystemGitAuth(repoDir); err != nil {
 		logging.Info("Warning: failed to configure system git credentials: %v", err)
+	}
+
+	return nil
+}
+
+// disableAutoMaintenance stops system git commands from repacking the cloned
+// repo, which would delete packfiles the open go-git handle still references.
+func disableAutoMaintenance(repoDir string) error {
+	cmd := exec.Command("git", "config", "--local", "maintenance.auto", "false")
+	cmd.Dir = repoDir
+	cmd.Env = os.Environ()
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("git config failed: %w: %s", err, string(output))
 	}
 
 	return nil
