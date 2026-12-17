@@ -137,6 +137,15 @@ func runGitCLIWithEnv(t *testing.T, dir string, extraEnv map[string]string, args
 	return string(output)
 }
 
+func TestDisableAutoMaintenance(t *testing.T) {
+	dir := t.TempDir()
+	runGitCLI(t, dir, "init")
+
+	require.NoError(t, disableAutoMaintenance(dir))
+
+	assert.Equal(t, "false", strings.TrimSpace(runGitCLI(t, dir, "config", "--local", "maintenance.auto")))
+}
+
 func TestGit_CheckDirDirty(t *testing.T) {
 	repo, mfs := newTestRepo(t)
 
