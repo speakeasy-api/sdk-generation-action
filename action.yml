@@ -38,10 +38,6 @@ inputs:
   registry_tags:
     description: "Multi-line or single-line string input of tags to apply to speakeasy registry builds"
     required: false
-  max_suggestions:
-    description: "The maximum number of suggestions to apply when using the 'suggest' action step."
-    default: "5"
-    required: false
   mode:
     description: |-
       The mode to run the workflow in when using the 'generate' action, valid options are 'direct' or 'pr', defaults to 'direct'.
@@ -68,9 +64,6 @@ inputs:
   branch_name:
     description: "The name of the branch to finalize, only used for the 'finalize' action step."
     required: false
-  cli_output:
-    description: "Output of `speakeasy suggest` CLI command, only used for the 'finalize-suggestion' action step."
-    required: false
   previous_gen_version:
     description: "The version of the previous generation, only used for the 'finalize' action step."
     required: false
@@ -79,9 +72,6 @@ inputs:
     required: false
   speakeasy_server_url:
     description: "Internal use only"
-    required: false
-  openai_api_key:
-    description: "The OpenAI API key to authenticate to access LLM suggestions. If left empty it will use Speakeasy's key within platform limits."
     required: false
   working_directory:
     description: "The working directory for running Speakeasy CLI commands in the action"
@@ -211,8 +201,6 @@ outputs:
     description: "The directory the SDK docs was generated to"
   branch_name:
     description: "The name of the branch the SDK was generated or spec was modified on"
-  cli_output:
-    description: "Output of the CLI command issued in the `suggest` action"
   commit_hash:
     description: "The commit hash of the merge commit into main if using 'direct' mode"
   previous_gen_version:
@@ -237,21 +225,17 @@ runs:
   env:
     SPEAKEASY_API_KEY: ${{ inputs.speakeasy_api_key }}
     SPEAKEASY_SERVER_URL: ${{ inputs.speakeasy_server_url }}
-    OPENAI_API_KEY: ${{ inputs.openai_api_key }}
     OPENAPI_DOC_AUTH_TOKEN: ${{ inputs.openapi_doc_auth_token }}
     PR_CREATION_PAT: ${{ inputs.pr_creation_pat }}
   args:
     - ${{ inputs.speakeasy_version }}
     - ${{ inputs.github_access_token }}
     - ${{ inputs.docs_languages }}
-    - ${{ inputs.max_suggestions }}
     - ${{ inputs.mode }}
     - ${{ inputs.action }}
     - ${{ inputs.branch_name }}
-    - ${{ inputs.cli_output }}
     - ${{ inputs.signed_commits }}
     - ${{ inputs.previous_gen_version }}
-    - ${{ inputs.openapi_doc_output }}
     - ${{ inputs.output_tests }}
     - ${{ inputs.working_directory }}
     - ${{ inputs.gpg_fingerprint }}
