@@ -422,12 +422,6 @@ jobs:
       - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3
         with:
           ref: ${{ needs.run-workflow.outputs.commit_hash }}
-      - name: Checkout sdk-generation-action repository
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-        with:
-          repository: speakeasy-api/sdk-generation-action
-          ref: 7eafcb3942b3dcd302ce131575718b4053cb61d8
-          path: _speakeasy
       - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -457,6 +451,13 @@ jobs:
             echo "Official release detected; publishing under 'latest'"
             npm publish --access public
           fi
+      - name: Checkout sdk-generation-action repository
+        if: always()
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          repository: speakeasy-api/sdk-generation-action
+          ref: 7eafcb3942b3dcd302ce131575718b4053cb61d8
+          path: _speakeasy
       - id: publish-event
         uses: ./_speakeasy
         if: always()
